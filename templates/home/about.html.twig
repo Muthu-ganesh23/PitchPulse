@@ -1,0 +1,253 @@
+{% extends 'base.html.twig' %}
+ 
+{% block title %}TurfBook | Book Football & Cricket Turfs Live{% endblock %}
+ 
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at top right, #0f241d 0%, #070b0e 100%) !important;
+        color: #f8f9fa;
+    }
+    .turf-gradient {
+        background: linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #facc15 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .turf-card {
+        background: linear-gradient(145deg, rgba(18, 34, 28, 0.85), rgba(9, 14, 18, 0.95));
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(74, 222, 128, 0.3);
+        border-radius: 22px;
+        transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .turf-card:hover {
+        transform: translateY(-5px);
+        border-color: rgba(74, 222, 128, 0.75);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7), 0 0 22px rgba(34, 197, 94, 0.2);
+    }
+    .btn-turf {
+        background: linear-gradient(135deg, #4ade80 0%, #16a34a 100%);
+        color: #052e16;
+        font-weight: 700;
+        border: none;
+        border-radius: 12px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-turf:hover {
+        transform: scale(1.02);
+        box-shadow: 0 8px 22px rgba(34, 197, 94, 0.4);
+        color: #000;
+    }
+</style>
+ 
+<!-- Flash Messages -->
+{% for message in app.flashes('success') %}
+    <div class="alert alert-success border-0 rounded-4 shadow-sm mb-4">
+        <i class="bi bi-check-circle-fill me-2"></i> {{ message }}
+    </div>
+{% endfor %}
+{% for message in app.flashes('error') %}
+    <div class="alert alert-danger border-0 rounded-4 shadow-sm mb-4">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ message }}
+    </div>
+{% endfor %}
+ 
+<!-- Hero Section -->
+<div class="row align-items-center py-4 mb-4" data-aos="fade-up">
+    <div class="col-lg-7">
+        <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(74, 222, 128, 0.15); border: 1px solid rgba(74, 222, 128, 0.4); color: #4ade80;">
+            <i class="bi bi-trophy-fill me-1"></i> Player: {{ app.user.email }}
+        </span>
+        <h1 class="display-4 fw-bold lh-sm mb-3">
+            Book Your <span class="turf-gradient">Turf Arena</span><br>
+            <span class="fs-2 text-white-50">Play Under the Floodlights</span>
+        </h1>
+        <p class="lead text-white-50 mb-4" style="max-width: 580px;">
+            Instant hourly slot booking for 5v5 Football, Box Cricket, and Multi-Sport arenas. Pick your date, lock your slot, and hit the pitch!
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+            <a href="#arenas" class="btn btn-turf px-4 py-3">
+                <i class="bi bi-calendar-check me-2"></i> Book a Slot Now
+            </a>
+            <a href="{{ path('app_my_bookings') }}" class="btn btn-outline-success px-4 py-3 rounded-3 fw-semibold text-light">
+                <i class="bi bi-ticket-perforated me-2 text-warning"></i> My Bookings
+            </a>
+        </div>
+    </div>
+ 
+    <!-- Date Filter Card -->
+    <div class="col-lg-5 mt-4 mt-lg-0" data-aos="zoom-in">
+        <div class="turf-card p-4">
+            <h5 class="fw-bold text-success mb-2"><i class="bi bi-calendar3 me-2"></i> Check Live Slot Availability</h5>
+            <p class="text-white-50 small mb-3">Select a match date below to see free & booked slots across all turfs.</p>
+            <form method="get" action="{{ path('app_home') }}" class="d-flex gap-2">
+                <input type="date" name="date" value="{{ selectedDate }}" min="{{ "now"|date("Y-m-d") }}"
+                       class="form-control bg-dark text-light border-success rounded-3">
+                <button type="submit" class="btn btn-turf px-4">Check</button>
+            </form>
+            <div class="mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex justify-content-between small text-white-50">
+                <span><i class="bi bi-circle-fill text-success me-1"></i> Available</span>
+                <span><i class="bi bi-circle-fill text-danger me-1"></i> Already Booked</span>
+                <span>Date: <strong class="text-light">{{ selectedDate }}</strong></span>
+            </div>
+        </div>
+    </div>
+</div>
+ 
+<!-- Turfs Listing & Booking Section -->
+<div id="arenas" class="py-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold mb-0"><i class="bi bi-dribbble text-success me-2"></i> Featured Sports Arenas</h3>
+        <span class="badge bg-dark border border-success text-success px-3 py-2">Showing slots for {{ selectedDate }}</span>
+    </div>
+ 
+    <div class="row g-4">
+        {% for turf in turfs %}
+            {% set bookedSlots = bookedMap[turf.name]|default([]) %}
+            <div class="col-lg-4" data-aos="fade-up" data-aos-delay="{{ loop.index * 100 }}">
+                <div class="turf-card p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="badge bg-success bg-opacity-25 text-success border border-success border-opacity-50">{{ turf.badge }}</span>
+                            <span class="text-warning fw-bold small"><i class="bi bi-star-fill"></i> {{ turf.rating }}</span>
+                        </div>
+ 
+                        <h4 class="fw-bold text-light mb-1">{{ turf.name }}</h4>
+                        <p class="text-success small fw-semibold mb-2">{{ turf.sport }}</p>
+                        <p class="text-white-50 small mb-2"><i class="bi bi-geo-alt-fill text-warning me-1"></i> {{ turf.location }}</p>
+                        <p class="text-white-50 small mb-3"><i class="bi bi-check2-circle text-success me-1"></i> {{ turf.amenities }}</p>
+ 
+                        <div class="p-3 rounded-3 mb-3" style="background: rgba(0,0,0,0.35);">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="text-white-50 small">Hourly Rate</span>
+                                <span class="fs-4 fw-bold text-warning">₹{{ turf.price }}<small class="fs-6 text-white-50">/hr</small></span>
+                            </div>
+                        </div>
+                    </div>
+ 
+                    <!-- Booking Form -->
+                    <form method="post" action="{{ path('app_home', {'date': selectedDate}) }}">
+                        <input type="hidden" name="turf_name" value="{{ turf.name }}">
+                        <input type="hidden" name="sport_type" value="{{ turf.sport }}">
+                        <input type="hidden" name="booking_date" value="{{ selectedDate }}">
+                        <input type="hidden" name="price" value="{{ turf.price }}">
+ 
+                        <label class="form-label small text-white-50 fw-semibold">Select Time Slot ({{ selectedDate }}):</label>
+                        <select name="time_slot" class="form-select bg-dark text-light border-secondary mb-3 rounded-3" required>
+                            {% for slot in slots %}
+                                {% if slot in bookedSlots %}
+                                    <option value="{{ slot }}" disabled>❌ {{ slot }} (Booked)</option>
+                                {% else %}
+                                    <option value="{{ slot }}">✅ {{ slot }} (Available)</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+ 
+                        <button type="submit" class="btn btn-turf w-100 py-2">
+                            <i class="bi bi-lightning-charge-fill me-1"></i> Confirm Slot (₹{{ turf.price }})
+                        </button>
+                    </form>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+ 
+{% extends 'base.html.twig' %}
+ 
+{% block title %}About TurfBook | Sports Turf Booking Platform{% endblock %}
+ 
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at top left, #0f241d 0%, #070b0e 100%) !important;
+        color: #f8f9fa;
+    }
+    .turf-gradient {
+        background: linear-gradient(135deg, #4ade80 0%, #22c55e 50%, #facc15 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .turf-box {
+        background: linear-gradient(145deg, rgba(18, 34, 28, 0.85), rgba(9, 14, 18, 0.95));
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(74, 222, 128, 0.3);
+        border-radius: 22px;
+    }
+</style>
+ 
+<div class="py-4" data-aos="fade-up">
+    <div class="text-center mb-5">
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background: rgba(74, 222, 128, 0.15); border: 1px solid rgba(74, 222, 128, 0.4); color: #4ade80;">
+            About TurfBook
+        </span>
+        <h1 class="display-5 fw-bold turf-gradient">Play Anytime, Anywhere</h1>
+        <p class="text-white-50 mx-auto" style="max-width: 650px;">
+            TurfBook connects local football and box cricket players with FIFA-grade synthetic turfs, LED floodlight arenas, and hassle-free real-time slot booking.
+        </p>
+    </div>
+ 
+    <!-- Stats Row -->
+    <div class="row g-4 mb-5 text-center">
+        <div class="col-md-4">
+            <div class="turf-box p-4">
+                <h2 class="display-6 fw-bold text-success mb-1">3+</h2>
+                <p class="text-white-50 mb-0">FIFA & Astro Turf Arenas</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="turf-box p-4">
+                <h2 class="display-6 fw-bold text-warning mb-1">6 AM – 10 PM</h2>
+                <p class="text-white-50 mb-0">Floodlight Match Hours</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="turf-box p-4">
+                <h2 class="display-6 fw-bold text-success mb-1">Zero</h2>
+                <p class="text-white-50 mb-0">Double-Booking Conflicts</p>
+            </div>
+        </div>
+    </div>
+ 
+    <div class="row g-4">
+        <!-- How It Works -->
+        <div class="col-lg-6" data-aos="fade-right">
+            <div class="turf-box p-4 h-100">
+                <h4 class="fw-bold text-success mb-4"><i class="bi bi-signpost-split-fill me-2"></i> How TurfBook Works</h4>
+                <div class="d-flex flex-column gap-3 small text-white-50">
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03);">
+                        <strong class="text-light d-block mb-1">1. Pick Your Match Date</strong>
+                        Choose today or any upcoming date on the Home page to check live slot availability.
+                    </div>
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03);">
+                        <strong class="text-light d-block mb-1">2. Select Arena & Hourly Slot</strong>
+                        Already booked slots are automatically locked so your squad never faces turf clashes.
+                    </div>
+                    <div class="p-3 rounded-3" style="background: rgba(255,255,255,0.03);">
+                        <strong class="text-light d-block mb-1">3. Manage Passes in My Bookings</strong>
+                        View your confirmed turf passes anytime or cancel a slot to release it for other players.
+                    </div>
+                </div>
+            </div>
+        </div>
+ 
+        <!-- Arena Rules & Facilities -->
+        <div class="col-lg-6" data-aos="fade-left">
+            <div class="turf-box p-4 h-100">
+                <h4 class="fw-bold text-warning mb-4"><i class="bi bi-shield-check me-2"></i> Ground Rules & Facilities</h4>
+                <ul class="list-unstyled d-flex flex-column gap-3 small text-white-50 mb-4">
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i> <strong class="text-light">Footwear:</strong> Only flat turf shoes or rubber studs allowed (metal spikes prohibited).</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i> <strong class="text-light">Reporting Time:</strong> Teams should arrive 10 minutes before their booked slot.</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i> <strong class="text-light">Equipment Provided:</strong> Match footballs, bibs, cricket stumps, and tennis balls included free.</li>
+                    <li><i class="bi bi-check-circle-fill text-success me-2"></i> <strong class="text-light">Cancellation:</strong> Free cancellation anytime from your <em>My Bookings</em> dashboard.</li>
+                </ul>
+                <a href="{{ path('app_home') }}" class="btn btn-success fw-bold px-4 py-2 rounded-3">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Arenas
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+ 

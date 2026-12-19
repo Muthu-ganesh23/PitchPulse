@@ -1,0 +1,139 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My Match Passes & Booking History | PitchPulse{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at top right, #0f241d 0%, #070b12 100%) !important;
+        color: #f8fafc;
+    }
+    .booking-card {
+        background: linear-gradient(145deg, rgba(17, 28, 36, 0.9), rgba(8, 13, 20, 0.96));
+        border: 1px solid rgba(52, 211, 153, 0.35);
+        border-radius: 22px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+        transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+    .booking-card:hover {
+        transform: translateY(-5px);
+        border-color: #fbbf24;
+    }
+    .filter-pill.active {
+        background: linear-gradient(135deg, #fbbf24, #d97706) !important;
+        color: #090d16 !important;
+        font-weight: 800;
+        border: none;
+    }
+</style>
+
+<div class="py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4" data-aos="fade-down">
+        <div>
+            <h2 class="fw-bold text-warning mb-1"><i class="bi bi-ticket-perforated-fill me-2"></i> My Match Passes & History</h2>
+            <p class="text-white-50 small mb-0">Track active reservations, past match history, cancellations & download receipts</p>
+        </div>
+        <a href="{{ path('app_home') }}" class="btn btn-success fw-bold rounded-pill px-4 mt-2 mt-md-0">
+            <i class="bi bi-plus-circle me-1"></i> Book New Arena
+        </a>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success border-0 rounded-4 shadow-lg mb-4" data-aos="zoom-in">
+            <i class="bi bi-stars me-2"></i> {{ message }}
+        </div>
+    {% endfor %}
+
+    <!-- History & Status Filter Tabs -->
+    <div class="d-flex flex-wrap gap-2 mb-4" data-aos="fade-up">
+        <button class="btn btn-outline-warning btn-sm rounded-pill px-3 filter-pill active" onclick="filterBookings('ALL', this)">All History ({{ bookings|length }})</button>
+        <button class="btn btn-outline-success btn-sm rounded-pill px-3 filter-pill" onclick="filterBookings('Confirmed', this)">Active / Confirmed</button>
+        <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 filter-pill" onclick="filterBookings('Closed', this)">Completed (Closed)</button>
+        <button class="btn btn-outline-danger btn-sm rounded-pill px-3 filter-pill" onclick="filterBookings('Cancelled', this)">Cancelled</button>
+    </div>
+
+    {% if bookings is empty %}
+        <div class="booking-card p-5 text-center" data-aos="zoom-in">
+            <i class="bi bi-calendar-x display-4 text-white-50 mb-3 d-block"></i>
+            <h4 class="fw-bold">No Bookings Yet</h4>
+            <p class="text-white-50 small mb-4">Pick an arena on the stadium map and reserve your first slot!</p>
+            <a href="{{ path('app_home') }}" class="btn btn-warning text-dark px-4 py-2 fw-bold rounded-pill">Explore Stadium</a>
+        </div>
+    {% else %}
+        <div class="row g-4" id="bookingGrid">
+            {% for b in bookings %}
+                {% set st = b.status|default('Confirmed') %}
+                <div class="col-md-6 booking-item" data-status="{{ st }}" data-aos="fade-up" data-aos-delay="{{ loop.index * 80 }}">
+                    <div class="booking-card p-4 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    {% if st == 'Closed' %}
+                                        <span class="badge bg-secondary text-white px-3 py-2">🔒 COMPLETED / CLOSED</span>
+                                    {% elseif st == 'Cancelled' %}
+                                        <span class="badge bg-danger text-white px-3 py-2">✖ CANCELLED</span>
+                                    {% else %}
+                                        <span class="badge bg-success text-dark fw-bold px-3 py-2">✔ {{ st|upper }}</span>
+                                    {% endif %}
+                                    <span class="badge bg-warning text-dark fw-bold ms-1">{{ b.paymentMethod|default('UPI QR') }}</span>
+                                </div>
+                                <span class="text-warning fw-bold small">#PP-{{ b.id }}</span>
+                            </div>
+
+                            <h5 class="fw-bold text-white mb-1">{{ b.pitchpulse }}</h5>
+                            <p class="text-success small mb-3">{{ b.sportType }}</p>
+
+                            <div class="p-3 rounded-3 mb-3" style="background: rgba(5, 9, 15, 0.7);">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-white-50">Match Date:</span>
+                                    <strong class="text-light">{{ b.bookingDate }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-white-50">Time Slot:</span>
+                                    <strong class="text-info">{{ b.timeslot }}</strong>
+                                </div>
+                                <div class="d-flex justify-content-between small">
+                                    <span class="text-white-50">Amount Paid (TXN: {{ b.transactionId|default('PAID') }}):</span>
+                                    <strong class="text-warning">₹{{ b.price }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <a href="{{ path('app_booking_receipt', {'id': b.id}) }}" target="_blank" class="btn btn-outline-warning btn-sm rounded-3 fw-semibold">
+                                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Download Receipt
+                            </a>
+
+                            {% if st == 'Confirmed' %}
+                                <form method="post" action="{{ path('app_cancel_booking', {'id': b.id}) }}" onsubmit="return confirm('Cancel this booking?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">
+                                        <i class="bi bi-x-circle me-1"></i> Cancel Slot
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    function filterBookings(status, btn) {
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.booking-item').forEach(card => {
+            card.style.display = (status === 'ALL' || card.dataset.status === status) ? 'block' : 'none';
+        });
+    }
+
+    {% if celebrate %}
+        document.addEventListener('DOMContentLoaded', () => {
+            if (typeof window.launchStadiumConfetti === 'function') {
+                window.launchStadiumConfetti();
+            }
+        });
+    {% endif %}
+</script>
+{% endblock %}

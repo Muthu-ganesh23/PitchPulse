@@ -1,0 +1,540 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin Control Room | PitchPulse{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at top left, #1c1917 0%, #070b12 55%, #030508 100%) !important;
+        color: #f8fafc;
+    }
+    .admin-stat-card {
+        background: linear-gradient(145deg, rgba(24, 24, 27, 0.92), rgba(9, 13, 20, 0.98));
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        border-radius: 22px;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+        transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+    }
+    .admin-stat-card:hover {
+        transform: translateY(-7px) scale(1.02);
+        border-color: #fbbf24;
+        box-shadow: 0 25px 55px rgba(251, 191, 36, 0.25);
+    }
+    .admin-tab-btn {
+        background: rgba(15, 23, 42, 0.85);
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        color: #cbd5e1;
+        border-radius: 50px;
+        padding: 10px 22px;
+        font-weight: 700;
+        transition: all 0.3s ease;
+    }
+    .admin-tab-btn:hover {
+        border-color: #fbbf24;
+        color: #fbbf24;
+        transform: translateY(-2px);
+    }
+    .admin-tab-btn.active {
+        background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+        color: #090d16;
+        border-color: #fde68a;
+        box-shadow: 0 8px 25px rgba(251, 191, 36, 0.4);
+    }
+    .glass-panel {
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(7, 11, 18, 0.96));
+        border: 1px solid rgba(251, 191, 36, 0.28);
+        border-radius: 24px;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.8);
+    }
+    .pp-modal-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 12, 0.88);
+        backdrop-filter: blur(8px);
+        z-index: 10000;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .pp-modal-backdrop.show { display: flex; }
+    .pp-modal-box {
+        background: linear-gradient(145deg, #111827, #090d16);
+        border: 1px solid #fbbf24;
+        border-radius: 22px;
+        width: 100%;
+        max-width: 540px;
+        max-height: 90vh;
+        overflow-y: auto;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95);
+        animation: popIn 0.25s ease-out;
+    }
+    @keyframes popIn {
+        from { transform: scale(0.92); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+    }
+</style>
+
+<div class="py-4">
+    <!-- Top Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4" data-aos="fade-down">
+        <div>
+            <span class="badge bg-danger text-white fw-bold mb-1">ADMIN CONTROL ROOM</span>
+            <h2 class="fw-bold text-warning mb-0"><i class="bi bi-speedometer2 me-2"></i> PitchPulse Command Center</h2>
+            <p class="text-white-50 small mb-0">Manage Turfs, Upload Arena Images, Custom Time Slots, Bookings, Payments & Settings</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2 mt-md-0">
+            <a href="{{ path('app_admin_raw_bookings') }}" target="_blank" class="btn btn-outline-info btn-sm px-3 rounded-pill">
+                <i class="bi bi-file-earmark-text me-1"></i> Raw Text View
+            </a>
+            <a href="{{ path('app_home') }}" class="btn btn-outline-warning btn-sm px-3 rounded-pill">View Player Site</a>
+            <a href="{{ path('app_logout') }}" class="btn btn-danger btn-sm px-3 rounded-pill">Logout</a>
+        </div>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success border-0 rounded-4 shadow-lg mb-4" data-aos="zoom-in">
+            <i class="bi bi-check-circle-fill me-2"></i> {{ message }}
+        </div>
+    {% endfor %}
+
+    <!-- Animated Counting Statistics Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3" data-aos="zoom-in" data-aos-delay="100">
+            <div class="admin-stat-card p-4">
+                <small class="text-white-50 d-block mb-1">TOTAL REVENUE</small>
+                <h2 class="fw-bold text-success mb-0">₹<span class="stat-counter" data-target="{{ totalRevenue }}">0</span></h2>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="zoom-in" data-aos-delay="200">
+            <div class="admin-stat-card p-4">
+                <small class="text-white-50 d-block mb-1">APPROVED / ACTIVE</small>
+                <h2 class="fw-bold text-warning mb-0"><span class="stat-counter" data-target="{{ approvedCount }}">0</span></h2>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="zoom-in" data-aos-delay="300">
+            <div class="admin-stat-card p-4">
+                <small class="text-white-50 d-block mb-1">ACTIVE TURF ARENAS</small>
+                <h2 class="fw-bold text-info mb-0"><span class="stat-counter" data-target="{{ turfCount }}">0</span></h2>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3" data-aos="zoom-in" data-aos-delay="400">
+            <div class="admin-stat-card p-4">
+                <small class="text-white-50 d-block mb-1">CLOSED / CANCELLED</small>
+                <h2 class="fw-bold text-danger mb-0"><span class="stat-counter" data-target="{{ closedCount + cancelledCount }}">0</span></h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="d-flex flex-wrap gap-2 mb-4" data-aos="fade-up">
+        <button class="admin-tab-btn active" onclick="switchAdminTab('bookingsTab', this)">
+            <i class="bi bi-calendar2-check-fill me-1"></i> Bookings (Approve / Reject / Cancel)
+        </button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('turfsTab', this)">
+            <i class="bi bi-grid-1x2-fill me-1"></i> Manage Turfs & Time Slots ({{ turfs|length }})
+        </button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('paymentsTab', this)">
+            <i class="bi bi-credit-card-fill me-1"></i> Payments Status
+        </button>
+        <button class="admin-tab-btn" onclick="switchAdminTab('settingsTab', this)">
+            <i class="bi bi-gear-fill me-1"></i> Arena Settings
+        </button>
+    </div>
+
+    <!-- TAB 1: BOOKINGS MANAGEMENT -->
+    <div id="bookingsTab" class="admin-tab-pane glass-panel p-4" data-aos="fade-up">
+        <h5 class="fw-bold text-warning mb-3"><i class="bi bi-list-check me-2"></i> Player Reservations Control</h5>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-warning small">
+                        <th>Pass ID</th>
+                        <th>Player</th>
+                        <th>Arena & Date</th>
+                        <th>Time Slot</th>
+                        <th>Status</th>
+                        <th class="text-end">Approve / Reject / Cancel / Edit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                        {% set st = b.status|default('Confirmed') %}
+                        <tr>
+                            <td class="fw-bold text-warning">#PP-{{ b.id }}</td>
+                            <td class="small">{{ b.user ? b.user.email : 'Guest' }}</td>
+                            <td>
+                                <strong class="d-block">{{ b.pitchpulse }}</strong>
+                                <small class="text-white-50">{{ b.bookingDate }}</small>
+                            </td>
+                            <td class="text-info fw-semibold small">{{ b.timeslot }}</td>
+                            <td>
+                                {% if st in ['Approved', 'Confirmed'] %}
+                                    <span class="badge bg-success text-dark fw-bold px-3 py-2">✔ {{ st|upper }}</span>
+                                {% elseif st == 'Pending' %}
+                                    <span class="badge bg-info text-dark fw-bold px-3 py-2">⏳ PENDING</span>
+                                {% elseif st == 'Rejected' %}
+                                    <span class="badge bg-danger px-3 py-2">⛔ REJECTED</span>
+                                {% elseif st == 'Cancelled' %}
+                                    <span class="badge bg-warning text-dark px-3 py-2">✖ CANCELLED</span>
+                                {% elseif st == 'Closed' %}
+                                    <span class="badge bg-secondary px-3 py-2">🔒 CLOSED</span>
+                                {% else %}
+                                    <span class="badge bg-info text-dark px-3 py-2">{{ st|upper }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                    <!-- Approve -->
+                                    <form method="post" action="{{ path('app_admin_booking_status', {'id': b.id, 'status': 'Approved'}) }}">
+                                        <button type="submit" class="btn btn-outline-success btn-sm" title="Approve">Approve</button>
+                                    </form>
+                                    <!-- Reject -->
+                                    <form method="post" action="{{ path('app_admin_booking_status', {'id': b.id, 'status': 'Rejected'}) }}">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Reject">Reject</button>
+                                    </form>
+                                    <!-- Cancel -->
+                                    <form method="post" action="{{ path('app_admin_booking_status', {'id': b.id, 'status': 'Cancelled'}) }}">
+                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="Cancel">Cancel</button>
+                                    </form>
+                                    <!-- Edit -->
+                                    <button type="button" class="btn btn-outline-info btn-sm"
+                                            onclick="openBookingEdit('{{ b.id }}', '{{ path('app_admin_booking_edit', {'id': b.id}) }}', '{{ b.pitchpulse|e('js') }}', '{{ b.bookingDate|e('js') }}', '{{ b.timeslot|e('js') }}', '{{ b.price }}', '{{ st|e('js') }}')">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <!-- Delete -->
+                                    <form method="post" action="{{ path('app_admin_booking_delete', {'id': b.id}) }}" onsubmit="return confirm('Permanently delete booking?');">
+                                        <button type="submit" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" class="text-center text-white-50 py-4">No bookings found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 2: MANAGE TURFS (ADD / EDIT / DELETE + IMAGE UPLOAD + TIME SLOTS) -->
+    <div id="turfsTab" class="admin-tab-pane" style="display:none;">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold text-warning mb-0"><i class="bi bi-trophy-fill me-2"></i> Turf Arenas, Prices, Uploaded Images & Time Slots</h5>
+            <button class="btn btn-success fw-bold rounded-pill px-4" onclick="openTurfModal('add')">
+                <i class="bi bi-plus-lg me-1"></i> + Add New Turf Arena
+            </button>
+        </div>
+
+        <div class="row g-4">
+            {% for turf in turfs %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="glass-panel p-3 h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="position-relative rounded-4 overflow-hidden mb-3" style="height: 170px;">
+                                <img src="{{ turf.image }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ turf.name }}">
+                                <span class="badge bg-warning text-dark fw-bold position-absolute top-0 end-0 m-2">₹{{ turf.price }}/hr</span>
+                                <span class="badge bg-dark text-info position-absolute bottom-0 start-0 m-2">{{ turf.zone }}</span>
+                            </div>
+                            <h5 class="fw-bold text-white mb-1">{{ turf.name }}</h5>
+                            <p class="text-success small mb-1">{{ turf.sport }} • {{ turf.location }}</p>
+                            <p class="text-white-50 small mb-2"><strong>Active Slots ({{ turf.timeSlots|length }}):</strong></p>
+                            <div class="d-flex flex-wrap gap-1 mb-3">
+                                {% for s in turf.timeSlots %}
+                                    <span class="badge bg-dark border border-secondary text-light" style="font-size: 0.68rem;">{{ s }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-warning text-dark fw-bold btn-sm flex-fill rounded-3"
+                                    onclick="openTurfModal(
+                                        'edit',
+                                        '{{ path('app_admin_turf_edit', {'id': turf.id}) }}',
+                                        '{{ turf.name|e('js') }}',
+                                        '{{ turf.zone|e('js') }}',
+                                        '{{ turf.sport|e('js') }}',
+                                        '{{ turf.location|e('js') }}',
+                                        '{{ turf.price }}',
+                                        '{{ turf.rating|e('js') }}',
+                                        '{{ turf.amenities|e('js') }}',
+                                        '{{ turf.image|e('js') }}',
+                                        '{{ turf.timeSlots|join('\n')|e('js') }}'
+                                    )">
+                                <i class="bi bi-pencil-square me-1"></i> Edit Turf & Slots
+                            </button>
+
+                            <form method="post" action="{{ path('app_admin_turf_delete', {'id': turf.id}) }}" onsubmit="return confirm('Delete this turf arena?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-3">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- TAB 3: PAYMENTS STATUS -->
+    <div id="paymentsTab" class="admin-tab-pane glass-panel p-4" style="display:none;">
+        <h5 class="fw-bold text-warning mb-3"><i class="bi bi-wallet2 me-2"></i> Live Payment Transactions & Status</h5>
+        <div class="table-responsive">
+            <table class="table table-dark table-hover align-middle mb-0">
+                <thead>
+                    <tr class="text-warning small">
+                        <th>Transaction ID</th>
+                        <th>Booking Pass</th>
+                        <th>Player</th>
+                        <th>Payment Method</th>
+                        <th>Amount</th>
+                        <th>Payment Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                        {% set st = b.status|default('Confirmed') %}
+                        <tr>
+                            <td class="fw-bold text-info">{{ b.transactionId|default('PP-TXN-' ~ b.id) }}</td>
+                            <td>#PP-{{ b.id }} ({{ b.pitchpulse }})</td>
+                            <td class="small">{{ b.user ? b.user.email : 'Player' }}</td>
+                            <td><span class="badge bg-warning text-dark fw-bold">{{ b.paymentMethod|default('UPI QR') }}</span></td>
+                            <td class="fw-bold text-success">₹{{ b.price }}</td>
+                            <td>
+                                {% if st in ['Cancelled', 'Rejected'] %}
+                                    <span class="badge bg-danger px-3 py-2">REFUNDED / VOID</span>
+                                {% elseif st == 'Pending' %}
+                                    <span class="badge bg-info text-dark fw-bold px-3 py-2">⏳ PENDING VERIFICATION</span>
+                                {% else %}
+                                    <span class="badge bg-success text-dark fw-bold px-3 py-2">✔ PAID & VERIFIED</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- TAB 4: ARENA SETTINGS (PRICING, OPENING HOURS, FACILITIES) -->
+    <div id="settingsTab" class="admin-tab-pane glass-panel p-4" style="display:none;">
+        <h5 class="fw-bold text-warning mb-3"><i class="bi bi-sliders me-2"></i> Global Arena Settings</h5>
+        <form method="post" action="{{ path('app_admin_settings_save') }}" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label small text-warning fw-bold">Default Base Turf Price (₹ / hour)</label>
+                <input type="number" name="default_price" value="{{ setting.defaultPrice }}" class="form-control bg-dark text-light border-secondary" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label small text-warning fw-bold">Stadium Opening Hours</label>
+                <input type="text" name="opening_hours" value="{{ setting.openingHours }}" class="form-control bg-dark text-light border-secondary" placeholder="06:00 AM - 11:00 PM" required>
+            </div>
+            <div class="col-12">
+                <label class="form-label small text-warning fw-bold">Stadium Facilities & Amenities Banner</label>
+                <textarea name="facilities" rows="2" class="form-control bg-dark text-light border-secondary" required>{{ setting.facilities }}</textarea>
+            </div>
+            <div class="col-12">
+                <label class="form-label small text-warning fw-bold">Master Time Slots (One slot per line)</label>
+                <textarea name="default_slots" rows="5" class="form-control bg-dark text-light border-secondary" required>{{ setting.defaultSlots|join('\n') }}</textarea>
+            </div>
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input bg-dark border-warning" type="checkbox" name="apply_to_all" value="1" id="applyAllCheck">
+                    <label class="form-check-label small text-white-50" for="applyAllCheck">
+                        Sync these Master Time Slots & Facilities to all existing Turf Arenas
+                    </label>
+                </div>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-warning text-dark fw-bold px-4 py-2 rounded-pill">
+                    <i class="bi bi-save2-fill me-1"></i> Save Arena Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 1: ADD / EDIT TURF (WITH REAL IMAGE UPLOAD + TIME SLOTS) -->
+<div id="turfModalOverlay" class="pp-modal-backdrop" onclick="if(event.target === this) closeTurfModal()">
+    <div class="pp-modal-box p-4 text-light">
+        <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-3 mb-3">
+            <h5 id="turfModalTitle" class="fw-bold text-warning mb-0">Add New Turf Arena</h5>
+            <button type="button" class="btn-close btn-close-white" onclick="closeTurfModal()"></button>
+        </div>
+
+        <form id="turfModalForm" method="post" action="{{ path('app_admin_turf_add') }}" enctype="multipart/form-data">
+            <div class="row g-2 mb-2">
+                <div class="col-7">
+                    <label class="form-label small text-warning">Turf Name</label>
+                    <input type="text" name="name" id="tName" class="form-control bg-dark text-light border-secondary" placeholder="e.g. Royal 7v7 Turf" required>
+                </div>
+                <div class="col-5">
+                    <label class="form-label small text-warning">Zone / Gate</label>
+                    <input type="text" name="zone" id="tZone" class="form-control bg-dark text-light border-secondary" placeholder="North Gate A" required>
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small text-warning">Sport Type</label>
+                    <input type="text" name="sport" id="tSport" class="form-control bg-dark text-light border-secondary" placeholder="Football • FIFA Grass" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-warning">Location</label>
+                    <input type="text" name="location" id="tLocation" class="form-control bg-dark text-light border-secondary" placeholder="Tirunelveli" required>
+                </div>
+            </div>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small text-warning">Hourly Price (₹)</label>
+                    <input type="number" name="price" id="tPrice" class="form-control bg-dark text-light border-secondary" value="800" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-warning">Rating</label>
+                    <input type="text" name="rating" id="tRating" class="form-control bg-dark text-light border-secondary" value="4.9" required>
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small text-warning">Upload Turf Image (JPG / PNG / WEBP)</label>
+                <input type="file" name="image_file" accept="image/*" class="form-control bg-dark text-light border-warning">
+                <input type="hidden" name="image_url" id="tImageUrl" value="">
+            </div>
+            <div class="mb-2">
+                <label class="form-label small text-warning">Facilities / Amenities</label>
+                <input type="text" name="amenities" id="tAmenities" class="form-control bg-dark text-light border-secondary" value="Floodlights • Parking • Water">
+            </div>
+            <div class="mb-3">
+                <label class="form-label small text-warning">Custom Time Slots (One slot per line)</label>
+                <textarea name="time_slots" id="tSlots" rows="4" class="form-control bg-dark text-light border-secondary" required>06:00 AM - 07:00 AM
+05:00 PM - 06:00 PM
+06:00 PM - 07:00 PM
+07:00 PM - 08:00 PM
+08:00 PM - 09:00 PM</textarea>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-3" onclick="closeTurfModal()">Cancel</button>
+                <button type="submit" class="btn btn-success fw-bold px-4 rounded-3">Save Turf Arena</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL 2: EDIT BOOKING -->
+<div id="ppEditOverlay" class="pp-modal-backdrop" onclick="if(event.target === this) closeBookingEdit()">
+    <div class="pp-modal-box p-4 text-light">
+        <div class="d-flex justify-content-between align-items-center border-bottom border-secondary pb-3 mb-3">
+            <h5 class="fw-bold text-warning mb-0">Edit Booking <span id="editModalPassId"></span></h5>
+            <button type="button" class="btn-close btn-close-white" onclick="closeBookingEdit()"></button>
+        </div>
+        <form id="ppEditForm" method="post">
+            <div class="mb-2">
+                <label class="form-label small text-warning">Arena Name</label>
+                <input type="text" name="pitchpulse" id="editPitchpulse" class="form-control bg-dark text-light border-secondary" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small text-warning">Date</label>
+                <input type="date" name="booking_date" id="editBookingDate" class="form-control bg-dark text-light border-secondary" required>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small text-warning">Time Slot</label>
+                <input type="text" name="timeslot" id="editTimeslot" class="form-control bg-dark text-light border-secondary" required>
+            </div>
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label small text-warning">Price (₹)</label>
+                    <input type="number" name="price" id="editPrice" class="form-control bg-dark text-light border-secondary" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-warning">Status</label>
+                    <select name="status" id="editStatus" class="form-select bg-dark text-light border-secondary">
+                        <option value="Pending">Pending</option>
+                        <option value="Approved">Approved</option>
+                        <option value="Confirmed">Confirmed</option>
+                        <option value="Rejected">Rejected</option>
+                        <option value="Cancelled">Cancelled</option>
+                        <option value="Closed">Closed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-3" onclick="closeBookingEdit()">Cancel</button>
+                <button type="submit" class="btn btn-warning text-dark fw-bold px-4 rounded-3">Update Booking</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // 1. Animated Counting Statistics
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.stat-counter').forEach(counter => {
+            const target = +counter.getAttribute('data-target');
+            let current = 0;
+            const step = Math.max(1, Math.ceil(target / 40));
+            const timer = setInterval(() => {
+                current += step;
+                if (current >= target) {
+                    counter.textContent = target;
+                    clearInterval(timer);
+                } else {
+                    counter.textContent = current;
+                }
+            }, 25);
+        });
+    });
+
+    // 2. Admin Tabs Switcher
+    function switchAdminTab(tabId, btn) {
+        document.querySelectorAll('.admin-tab-pane').forEach(p => p.style.display = 'none');
+        document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).style.display = 'block';
+        btn.classList.add('active');
+    }
+
+    // 3. Turf Add / Edit Modal
+    function openTurfModal(mode, actionUrl = '', name = '', zone = '', sport = '', location = '', price = 800, rating = '4.9', amenities = '', image = '', slots = '') {
+        const form = document.getElementById('turfModalForm');
+        const title = document.getElementById('turfModalTitle');
+        if (mode === 'edit') {
+            title.textContent = 'Edit Turf Arena & Slots';
+            form.action = actionUrl;
+            document.getElementById('tName').value = name;
+            document.getElementById('tZone').value = zone;
+            document.getElementById('tSport').value = sport;
+            document.getElementById('tLocation').value = location;
+            document.getElementById('tPrice').value = price;
+            document.getElementById('tRating').value = rating;
+            document.getElementById('tAmenities').value = amenities;
+            document.getElementById('tImageUrl').value = image;
+            document.getElementById('tSlots').value = slots;
+        } else {
+            title.textContent = 'Add New Turf Arena';
+            form.action = "{{ path('app_admin_turf_add') }}";
+            form.reset();
+        }
+        document.getElementById('turfModalOverlay').classList.add('show');
+    }
+    function closeTurfModal() {
+        document.getElementById('turfModalOverlay').classList.remove('show');
+    }
+
+    // 4. Booking Edit Modal
+    function openBookingEdit(id, actionUrl, arena, date, slot, price, status) {
+        document.getElementById('editModalPassId').textContent = '#PP-' + id;
+        document.getElementById('ppEditForm').action = actionUrl;
+        document.getElementById('editPitchpulse').value = arena;
+        document.getElementById('editBookingDate').value = date;
+        document.getElementById('editTimeslot').value = slot;
+        document.getElementById('editPrice').value = price;
+
+        const statusSelect = document.getElementById('editStatus');
+        statusSelect.value = status || 'Confirmed';
+        if (statusSelect.value !== status && status) {
+            statusSelect.add(new Option(status, status, true, true));
+        }
+
+        document.getElementById('ppEditOverlay').classList.add('show');
+    }
+    function closeBookingEdit() {
+        document.getElementById('ppEditOverlay').classList.remove('show');
+    }
+</script>
+{% endblock %}

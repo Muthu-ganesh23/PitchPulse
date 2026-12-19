@@ -1,0 +1,251 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}PitchPulse | Royal Sports Arena Booking{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at top right, #0f2922 0%, #070b12 55%, #030508 100%) !important;
+        color: #f8fafc;
+        overflow-x: hidden;
+    }
+
+    .royal-gradient-text {
+        background: linear-gradient(135deg, #fde68a 0%, #f59e0b 45%, #34d399 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .hero-panel {
+        background: linear-gradient(145deg, rgba(16, 28, 36, 0.88), rgba(7, 11, 18, 0.96));
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(251, 191, 36, 0.32);
+        border-radius: 28px;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(16, 185, 129, 0.14);
+    }
+
+    .turf-card {
+        background: linear-gradient(145deg, rgba(15, 23, 42, 0.9), rgba(7, 11, 18, 0.97));
+        border: 1px solid rgba(251, 191, 36, 0.25);
+        border-radius: 24px;
+        overflow: hidden;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.78);
+        transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .turf-card:hover {
+        transform: translateY(-8px) scale(1.015);
+        border-color: #fbbf24;
+        box-shadow: 0 25px 55px rgba(251, 191, 36, 0.22);
+    }
+
+    .slot-pill {
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(52, 211, 153, 0.4);
+        color: #d1fae5;
+        border-radius: 50px;
+        padding: 7px 14px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+    .slot-pill:hover {
+        background: rgba(251, 191, 36, 0.2);
+        border-color: #fbbf24;
+        color: #fde68a;
+        transform: translateY(-2px);
+    }
+    .slot-pill.selected {
+        background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+        border-color: #fde68a;
+        color: #090d16;
+        box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+    }
+    .slot-pill.booked {
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+        cursor: not-allowed;
+        text-decoration: line-through;
+        opacity: 0.75;
+    }
+
+    .btn-checkout-gold {
+        background: linear-gradient(135deg, #fbbf24 0%, #10b981 100%);
+        color: #090d16;
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        transition: all 0.3s ease;
+    }
+    .btn-checkout-gold:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(251, 191, 36, 0.45);
+        color: #090d16;
+    }
+</style>
+
+<div class="py-4">
+    <!-- Hero Section -->
+    <div class="hero-panel p-4 p-md-5 mb-5" data-aos="fade-down">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge px-3 py-2 rounded-pill" style="background: rgba(16, 185, 129, 0.14); border: 1px solid #34d399; color: #34d399;">
+                        <i class="bi bi-clock-fill me-1"></i> Open: {{ setting ? setting.openingHours : '06:00 AM - 11:00 PM' }}
+                    </span>
+                    <span class="badge px-3 py-2 rounded-pill" style="background: rgba(251, 191, 36, 0.14); border: 1px solid #fbbf24; color: #fbbf24;">
+                        <i class="bi bi-person-badge me-1"></i> {{ app.user ? app.user.email : 'Guest Player' }}
+                    </span>
+                </div>
+
+                <h1 class="display-4 fw-bold lh-sm mb-3">
+                    Step Into the <span class="royal-gradient-text">Stadium Spotlight</span>
+                </h1>
+                <p class="text-white-50 mb-4">
+                    {{ setting ? setting.facilities : 'FIFA Pro Grass • Stadium LED Floodlights • Valet Parking • Mineral Water • VIP Lounge' }}
+                </p>
+
+                <!-- Date Filter Form -->
+                <form method="get" action="{{ path('app_home') }}" class="d-flex flex-wrap align-items-center gap-2">
+                    <label for="matchDate" class="small text-warning fw-bold mb-0">
+                        <i class="bi bi-calendar-event me-1"></i> Select Match Date:
+                    </label>
+                    <input type="date" id="matchDate" name="date" value="{{ selectedDate }}"
+                           class="form-control form-control-sm bg-dark text-light border-warning rounded-pill px-3"
+                           style="width: auto;" onchange="this.form.submit()">
+                    <button type="submit" class="btn btn-sm btn-warning text-dark fw-bold rounded-pill px-3">
+                        Check Slots
+                    </button>
+                </form>
+            </div>
+
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="rounded-4 overflow-hidden border border-warning" style="height: 240px; box-shadow: 0 0 35px rgba(251, 191, 36, 0.2);">
+                    <img src="https://images.pexels.com/photos/399187/pexels-photo-399187.jpeg?auto=compress&cs=tinysrgb&w=900"
+                         class="w-100 h-100" style="object-fit: cover;" alt="PitchPulse Stadium">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% for message in app.flashes('error') %}
+        <div class="alert alert-danger border-0 rounded-4 mb-4">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ message }}
+        </div>
+    {% endfor %}
+    {% for message in app.flashes('success') %}
+        <div class="alert alert-success border-0 rounded-4 mb-4">
+            <i class="bi bi-check-circle-fill me-2"></i> {{ message }}
+        </div>
+    {% endfor %}
+
+    <!-- Section Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold text-white mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i> Available Turf Arenas</h3>
+            <small class="text-white-50">Showing live slots for <strong class="text-warning">{{ selectedDate }}</strong></small>
+        </div>
+        <span class="badge bg-success text-dark fw-bold px-3 py-2 rounded-pill">{{ turfs|length }} Arenas Live</span>
+    </div>
+
+    <!-- Turf Cards Grid -->
+    <div class="row g-4 mb-5">
+        {% for turf in turfs %}
+            {% set bookedSlots = bookedMap[turf.name]|default([]) %}
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+                <div class="turf-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <!-- Image Banner -->
+                        <div class="position-relative" style="height: 200px; overflow: hidden;">
+                            <img src="{{ turf.image }}" class="w-100 h-100" style="object-fit: cover;" alt="{{ turf.name }}">
+                            <div class="position-absolute top-0 start-0 m-3">
+                                <span class="badge bg-dark text-warning border border-warning px-2 py-1">
+                                    <i class="bi bi-star-fill me-1"></i> {{ turf.rating }}
+                                </span>
+                            </div>
+                            <div class="position-absolute top-0 end-0 m-3">
+                                <span class="badge bg-warning text-dark fw-bold fs-6 px-3 py-1">₹{{ turf.price }}/hr</span>
+                            </div>
+                            <div class="position-absolute bottom-0 start-0 m-3">
+                                <span class="badge bg-dark bg-opacity-75 text-info">{{ turf.zone }}</span>
+                            </div>
+                        </div>
+
+                        <!-- Turf Details -->
+                        <div class="p-4">
+                            <h5 class="fw-bold text-white mb-1">{{ turf.name }}</h5>
+                            <p class="text-success small fw-semibold mb-1">{{ turf.sport }}</p>
+                            <p class="text-white-50 small mb-2">
+                                <i class="bi bi-geo-alt-fill text-warning me-1"></i> {{ turf.location }}
+                            </p>
+                            <p class="text-white-50 mb-3" style="font-size: 0.78rem;">
+                                {{ turf.amenities }}
+                            </p>
+
+                            <!-- Booking Form for this Turf -->
+                            <form method="post" action="{{ path('app_home') }}" class="turf-booking-form">
+                                <input type="hidden" name="turf_name" value="{{ turf.name }}">
+                                <input type="hidden" name="sport_type" value="{{ turf.sport }}">
+                                <input type="hidden" name="booking_date" value="{{ selectedDate }}">
+                                <input type="hidden" name="price" value="{{ turf.price }}">
+                                <input type="hidden" name="time_slot" class="selected-slot-input" value="" required>
+
+                                <label class="small text-warning fw-bold d-block mb-2">
+                                    <i class="bi bi-clock me-1"></i> Pick a Time Slot:
+                                </label>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    {% for slot in turf.timeSlots %}
+                                        {% if slot in bookedSlots %}
+                                            <button type="button" class="slot-pill booked" disabled title="Already Booked">
+                                                {{ slot }}
+                                            </button>
+                                        {% else %}
+                                            <button type="button" class="slot-pill"
+                                                    onclick="selectTurfSlot(this, '{{ slot|e('js') }}')">
+                                                {{ slot }}
+                                            </button>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+
+                                <button type="submit" class="btn btn-checkout-gold w-100 py-2">
+                                    <i class="bi bi-lightning-charge-fill me-1"></i> Proceed to Checkout
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="hero-panel p-5 text-center">
+                    <h5 class="text-warning fw-bold mb-2">No Turf Arenas Available</h5>
+                    <p class="text-white-50 small mb-0">Please check back later or add arenas from the Admin Control Room.</p>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    function selectTurfSlot(btn, slotValue) {
+        const form = btn.closest('.turf-booking-form');
+        if (!form) return;
+
+        form.querySelectorAll('.slot-pill:not(.booked)').forEach(p => p.classList.remove('selected'));
+        btn.classList.add('selected');
+        form.querySelector('.selected-slot-input').value = slotValue;
+    }
+
+    document.querySelectorAll('.turf-booking-form').forEach(form => {
+        form.addEventListener('submit', function (e) {
+            const slotInput = this.querySelector('.selected-slot-input');
+            if (!slotInput.value) {
+                e.preventDefault();
+                alert('Please select an available time slot first!');
+            }
+        });
+    });
+</script>
+{% endblock %}

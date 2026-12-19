@@ -1,0 +1,159 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Player Login | PitchPulse Sports Arena{% endblock %}
+
+{% block body %}
+<style>
+    body {
+        background: radial-gradient(circle at 20% 15%, #102a22 0%, #070b12 55%, #030508 100%) !important;
+        color: #f8fafc;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+
+    .glow-orb {
+        position: fixed;
+        width: 380px;
+        height: 380px;
+        border-radius: 50%;
+        filter: blur(110px);
+        z-index: -1;
+        pointer-events: none;
+        animation: floatOrb 8s ease-in-out infinite alternate;
+    }
+    .orb-emerald { background: rgba(16, 185, 129, 0.22); top: -60px; left: -60px; }
+    .orb-gold { background: rgba(245, 158, 11, 0.18); bottom: -60px; right: -60px; animation-delay: 2s; }
+
+    @keyframes floatOrb {
+        0% { transform: translate(0, 0) scale(1); }
+        100% { transform: translate(35px, -30px) scale(1.15); }
+    }
+
+    .auth-wrapper {
+        background: linear-gradient(145deg, rgba(17, 28, 36, 0.92), rgba(8, 13, 20, 0.98));
+        backdrop-filter: blur(22px);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        border-radius: 28px;
+        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.85), 0 0 35px rgba(16, 185, 129, 0.18);
+        position: relative;
+        z-index: 10;
+    }
+
+    .brand-grad {
+        background: linear-gradient(135deg, #fde68a 0%, #f59e0b 50%, #34d399 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .btn-player-login {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        color: #fff;
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        transition: all 0.35s ease;
+    }
+    .btn-player-login:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(16, 185, 129, 0.45);
+        color: #fff;
+    }
+
+    @keyframes spinKick {
+        0% { transform: rotate(0deg) scale(1); }
+        50% { transform: rotate(180deg) scale(1.15); }
+        100% { transform: rotate(360deg) scale(1); }
+    }
+</style>
+
+<div class="glow-orb orb-emerald"></div>
+<div class="glow-orb orb-gold"></div>
+
+<div id="loginKickLoader" style="display:none; position:fixed; inset:0; background:rgba(5,9,15,0.95); z-index:9999; align-items:center; justify-content:center; flex-direction:column; backdrop-filter:blur(10px);">
+    <div style="font-size:3.5rem; animation: spinKick 0.7s linear infinite;">⚽</div>
+    <h5 class="fw-bold text-warning mt-3 mb-1">Kicking Off Your Session...</h5>
+    <p class="text-white-50 small">Proceeding to PitchPulse Checkout</p>
+</div>
+
+<div class="row justify-content-center align-items-center py-5">
+    <div class="col-md-7 col-lg-5">
+        <div class="auth-wrapper p-4 p-md-5">
+            <div class="position-relative rounded-4 overflow-hidden mb-4" style="height: 125px; border: 1px solid rgba(52,211,153,0.35);">
+                <img src="https://images.pexels.com/photos/399187/pexels-photo-399187.jpeg?auto=compress&cs=tinysrgb&w=800"
+                     class="w-100 h-100" style="object-fit: cover;" alt="Stadium">
+                <div class="position-absolute inset-0" style="background: linear-gradient(to top, rgba(7,11,18,0.95), rgba(7,11,18,0.25));"></div>
+                <div class="position-absolute bottom-0 start-0 p-3">
+                    <h3 class="fw-bold brand-grad mb-0"><i class="bi bi-trophy-fill text-warning me-1"></i> PitchPulse</h3>
+                    <small class="text-white-50">Player Login to Complete Booking</small>
+                </div>
+            </div>
+
+            {% if error %}
+                <div class="alert alert-danger border-0 rounded-3 small">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error.messageKey|trans(error.messageData, 'security') }}
+                </div>
+            {% endif %}
+
+            <form id="ppLoginForm" method="post" action="{{ path('app_login') }}">
+                <input type="hidden" name="login_mode" value="user">
+
+                <div class="mb-3">
+                    <label for="inputEmail" class="form-label small text-warning fw-semibold">Player Email Address</label>
+                    <input type="email" value="{{ last_username }}" name="email" id="inputEmail"
+                           class="form-control bg-dark text-light border-secondary rounded-3 py-2"
+                           placeholder="player@pitchpulse.com" autocomplete="email" required autofocus>
+                </div>
+
+                <div class="mb-3">
+                    <label for="inputPassword" class="form-label small text-warning fw-semibold">Password</label>
+                    <input type="password" name="password" id="inputPassword"
+                           class="form-control bg-dark text-light border-secondary rounded-3 py-2"
+                           placeholder="••••••••" autocomplete="current-password" required>
+                </div>
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="form-check">
+                        <input class="form-check-input bg-dark border-warning" type="checkbox" name="_remember_me" id="rememberMe">
+                        <label class="form-check-label small text-white-50" for="rememberMe">Remember me (7 days)</label>
+                    </div>
+                    <a href="{{ path('app_home') }}" class="small text-info text-decoration-none">← Back to Arenas</a>
+                </div>
+
+                <button class="btn btn-player-login w-100 py-2 mb-3" type="submit">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In & Continue
+                </button>
+            </form>
+
+            <div class="text-center text-white-50 small my-3">— OR CONTINUE WITH —</div>
+            <div class="d-grid gap-2 mb-3">
+                <a href="{{ path('connect_google_start') }}" class="btn btn-outline-light rounded-3 py-2 fw-semibold">
+                    <i class="bi bi-google text-warning me-2"></i> Continue with Google
+                </a>
+                <a href="{{ path('connect_github_start') }}" class="btn btn-outline-secondary text-light rounded-3 py-2 fw-semibold">
+                    <i class="bi bi-github me-2"></i> Continue with GitHub
+                </a>
+            </div>
+            <p class="text-center text-white-50 small mb-0">
+                New player? <a href="{{ path('app_register') }}" class="text-warning fw-bold text-decoration-none">Create PitchPulse Account</a>
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const kickLoader = document.getElementById('loginKickLoader');
+    const loginForm = document.getElementById('ppLoginForm');
+    window.addEventListener('pageshow', () => {
+        if (kickLoader) kickLoader.style.display = 'none';
+    });
+    loginForm?.addEventListener('submit', function () {
+        if (kickLoader) {
+            kickLoader.style.display = 'flex';
+        }
+    });
+});
+</script>
+{% endblock %}
